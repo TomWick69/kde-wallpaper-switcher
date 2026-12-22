@@ -1,0 +1,40 @@
+[Desktop Entry]
+Type=Application
+Name=Wallpaper Switcher
+Comment=Omarchy-style wallpaper set & background carousel switcher for KDE Plasma
+Icon=preferences-desktop-wallpaper
+Exec=@WALLSWITCH_BIN@ sets
+Categories=Utility;Settings;DesktopSettings;
+StartupWMClass=com.ritvik.wallswitch
+StartupNotify=false
+X-KDE-Shortcuts=Meta+Ctrl+Shift+Space,Meta+Ctrl+T
+Actions=WallpaperSwitcher;NextWallpaper;PrevWallpaper;ToggleAscii;GridManager;
+
+[Desktop Action WallpaperSwitcher]
+Name=Wallpaper Switcher (Current Set)
+Icon=preferences-desktop-wallpaper
+Exec=@WALLSWITCH_BIN@ wallpapers
+X-KDE-Shortcuts=Meta+Ctrl+Space,Meta+Ctrl+W
+
+[Desktop Action NextWallpaper]
+Name=Next Wallpaper (Quick Cycle)
+Icon=go-next
+Exec=@WALLSWITCH_BIN@ next
+X-KDE-Shortcuts=Meta+Alt+Space
+
+[Desktop Action PrevWallpaper]
+Name=Previous Wallpaper (Quick Cycle)
+Icon=go-previous
+Exec=@WALLSWITCH_BIN@ prev
+X-KDE-Shortcuts=Meta+Shift+W
+
+[Desktop Action ToggleAscii]
+Name=Toggle ASCII Wallpaper Mode
+Icon=utilities-terminal
+Exec=@WALLSWITCH_BIN@ toggle-ascii
+X-KDE-Shortcuts=Meta+Alt+A
+
+[Desktop Action GridManager]
+Name=Wallpaper Grid Manager
+Icon=view-grid
+Exec=@WALLSWITCH_BIN@ grid

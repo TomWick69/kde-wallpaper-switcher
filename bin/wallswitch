@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""wallswitch: Omarchy-style wallpaper set switcher for KDE Plasma 6."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path.home() / ".local" / "share"))
+
+from wallswitch import backend  # noqa: E402
+
+
+def cmd_sets(_args: argparse.Namespace) -> int:
+    from wallswitch.overlay import run_overlay
+    return run_overlay(mode="sets")
+
+
+def cmd_wallpapers(_args: argparse.Namespace) -> int:
+    from wallswitch.overlay import run_overlay
+    return run_overlay(mode="wallpapers")
+
+
+def cmd_grid(_args: argparse.Namespace) -> int:
+    from wallswitch.picker import run_picker
+    return run_picker()
+
+
+def cmd_next(_args: argparse.Namespace) -> int:
+    res = backend.cycle_wallpaper(step=1)
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_prev(_args: argparse.Namespace) -> int:
+    res = backend.cycle_wallpaper(step=-1)
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_random(args: argparse.Namespace) -> int:
+    res = backend.random_wallpaper(all_sets=args.all)
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_next_set(_args: argparse.Namespace) -> int:
+    res = backend.switch_set(set_name=None, step=1)
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_prev_set(_args: argparse.Namespace) -> int:
+    res = backend.switch_set(set_name=None, step=-1)
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_set(args: argparse.Namespace) -> int:
+    res = backend.switch_set(set_name=args.name)
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_toggle_ascii(_args: argparse.Namespace) -> int:
+    res = backend.toggle_ascii_mode()
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_transition_style(args: argparse.Namespace) -> int:
+    res = backend.set_transition_style(args.style)
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_apply(args: argparse.Namespace) -> int:
+    mode = None
+    if args.ascii:
+        mode = True
+    elif args.normal:
+        mode = False
+    res = backend.apply_wallpaper(Path(args.path), ascii_mode=mode)
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_new_set(args: argparse.Namespace) -> int:
+    folder = backend.create_set(args.name)
+    print(str(folder))
+    return 0
+
+
+def cmd_status(_args: argparse.Namespace) -> int:
+    print(json.dumps(backend.get_status(), indent=2))
+    return 0
+
+
+def cmd_list(_args: argparse.Namespace) -> int:
+    sets_map = backend.list_all_wallpapers()
+    for s, items in sets_map.items():
+        imgs = sum(1 for i in items if i.media_type == "image")
+        vids = sum(1 for i in items if i.media_type == "video")
+        print(f"{s}: {len(items)} ({imgs} images, {vids} videos)")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="wallswitch",
+        description="Omarchy-style wallpaper & set switcher with video and ASCII mode for KDE Plasma 6",
+    )
+    sub = parser.add_subparsers(dest="command")
+
+    p_sets = sub.add_parser("sets", help="Open/toggle Omarchy Set Switcher carousel")
+    p_sets.set_defaults(func=cmd_sets)
+
+    p_wp = sub.add_parser("wallpapers", aliases=["bg", "picker"], help="Open/toggle Omarchy Wallpaper Switcher carousel for current set")
+    p_wp.set_defaults(func=cmd_wallpapers)
+
+    p_grid = sub.add_parser("grid", help="Open full grid manager window")
+    p_grid.set_defaults(func=cmd_grid)
+
+    p_next = sub.add_parser("next", help="Next wallpaper in current set")
+    p_next.set_defaults(func=cmd_next)
+
+    p_prev = sub.add_parser("prev", help="Previous wallpaper in current set")
+    p_prev.set_defaults(func=cmd_prev)
+
+    p_rand = sub.add_parser("random", help="Random wallpaper in current set (or --all)")
+    p_rand.add_argument("--all", action="store_true", help="Pick across all sets")
+    p_rand.set_defaults(func=cmd_random)
+
+    p_nset = sub.add_parser("next-set", help="Switch to next wallpaper set")
+    p_nset.set_defaults(func=cmd_next_set)
+
+    p_pset = sub.add_parser("prev-set", help="Switch to previous wallpaper set")
+    p_pset.set_defaults(func=cmd_prev_set)
+
+    p_set = sub.add_parser("set", help="Switch to a specific wallpaper set")
+    p_set.add_argument("name", help="Set folder name")
+    p_set.set_defaults(func=cmd_set)
+
+    p_ascii = sub.add_parser("toggle-ascii", help="Toggle ASCII shader mode <-> Normal image/video mode")
+    p_ascii.set_defaults(func=cmd_toggle_ascii)
+
+    p_style = sub.add_parser(
+        "transition-style",
+        aliases=["fx", "style"],
+        help="Switch ASCII transition animation style (focus | quadtree | toggle)",
+    )
+    p_style.add_argument(
+        "style",
+        nargs="?",
+        default="toggle",
+        choices=["focus", "quadtree", "toggle"],
+        help="Transition style to apply (default: toggle)",
+    )
+    p_style.set_defaults(func=cmd_transition_style)
+
+    p_apply = sub.add_parser("apply", help="Apply a specific wallpaper file")
+    p_apply.add_argument("path", help="Path to image or video")
+    mode_grp = p_apply.add_mutually_exclusive_group()
+    mode_grp.add_argument("--ascii", action="store_true", help="Force ASCII shader mode")
+    mode_grp.add_argument("--normal", action="store_true", help="Force Normal image/video mode")
+    p_apply.set_defaults(func=cmd_apply)
+
+    p_new = sub.add_parser("new-set", help="Create a new wallpaper set folder")
+    p_new.add_argument("name", help="New set name")
+    p_new.set_defaults(func=cmd_new_set)
+
+    p_status = sub.add_parser("status", help="Show current wallpaper state")
+    p_status.set_defaults(func=cmd_status)
+
+    p_list = sub.add_parser("list", help="List wallpaper sets and counts")
+    p_list.set_defaults(func=cmd_list)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not getattr(args, "command", None):
+        return cmd_sets(args)
+    try:
+        return args.func(args)
+    except Exception as exc:
+        print(f"wallswitch: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
