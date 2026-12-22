@@ -6,7 +6,7 @@ An Omarchy-style wallpaper & set switcher for **KDE Plasma 6** (Wayland), built 
 
 - **Full-screen skewed slice carousel** (`OmarchyCarousel.qml` via Qt 6 Quick + `org.kde.layershell` + custom QSB shader) for browsing wallpaper sets and wallpapers with live search filtering and KDE Material You palette integration.
 - **Floating GTK4 + Libadwaita grid manager** (`wallswitch grid`) for managing sets and picking images/videos visually.
-- **Seamless ASCII Wallpaper Engine integration** — toggle between normal image/video mode and `com.ritvik.asciiwallpaper` with smooth forward/reverse transitions and switch between the `resolution` (low to high resolution) and `quadtree` transition styles.
+- **Seamless ASCII Wallpaper Engine integration** — toggle between normal image/video mode and `com.ritvik.asciiwallpaper` with smooth forward/reverse transitions, and step through its ten transition styles (`resolution`, `quadtree`, `rain`, `burn`, `blackhole`, `shockwave`, `flap`, `glitch`, `hex`, `crt`).
 - **Image & video support** — supports PNG, JPG, WebP, AVIF, JXL, GIF, MP4, WebM, MKV, MOV, and more, with cached thumbnail generation via Pillow and FFmpeg.
 - **CLI & Plasma global shortcuts** — quick cycling, random selection, set switching, and Plasma OSD feedback.
 
@@ -44,7 +44,7 @@ wallswitch random [--all]       # Pick a random wallpaper
 wallswitch next-set | prev-set  # Cycle wallpaper sets
 wallswitch set <name>           # Switch to a specific set
 wallswitch toggle-ascii         # Toggle ASCII shader mode <-> normal image/video mode
-wallswitch transition-style     # Toggle or set ASCII transition style (resolution | quadtree | toggle)
+wallswitch transition-style     # Step to the next ASCII transition style, or set one by name (e.g. burn)
 wallswitch apply <path> [--ascii | --normal]
 wallswitch new-set <name>       # Create a new wallpaper set folder
 wallswitch status | list        # Inspect current state and available sets
@@ -69,7 +69,7 @@ Registered via `com.ritvik.wallswitch.desktop` (configurable in **System Setting
 - `Enter`: apply selection (`Space` previews without closing)
 - Type to filter, `Backspace` to edit filter, `Esc` to close
 - `Alt+A`: toggle ASCII mode
-- `Alt+T`: toggle ASCII transition style (`resolution` / `quadtree`)
+- `Alt+T`: next ASCII transition style
 - `Ctrl+O`: open the current wallpaper folder
 
 ## Configuration

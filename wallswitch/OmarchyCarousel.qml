@@ -24,7 +24,8 @@ Window {
     property string activeSet: ""
     property string activeWallpaper: ""
     property bool asciiMode: false
-    property string transitionStyle: "resolution"
+    property int transitionStyle: 0 // index into transitionStyles
+    property var transitionStyles: []
     property var setsList: []
     property var wallpapersBySet: ({})
 
@@ -86,7 +87,8 @@ Window {
             activeSet = data.currentSet || ""
             activeWallpaper = data.currentWallpaper || ""
             asciiMode = !!data.asciiMode
-            transitionStyle = data.transitionStyle || "resolution"
+            transitionStyles = data.transitionStyles || []
+            transitionStyle = data.transitionStyle || 0
 
             enterMode(data.mode || "sets", activeSet)
         } catch (e) {
@@ -235,9 +237,10 @@ Window {
         sendCmd({ action: "toggle_ascii" })
     }
 
-    function toggleTransitionStyle() {
-        transitionStyle = (transitionStyle === "quadtree") ? "resolution" : "quadtree"
-        sendCmd({ action: "toggle_transition_style", style: transitionStyle })
+    function nextTransitionStyle() {
+        if (transitionStyles.length === 0) return
+        transitionStyle = (transitionStyle + 1) % transitionStyles.length
+        sendCmd({ action: "set_transition_style", style: transitionStyles[transitionStyle].name })
     }
 
     function titleCase(str) {
@@ -347,12 +350,12 @@ Window {
             border.width: 1
             border.color: Qt.rgba(win.selectedBorder.r, win.selectedBorder.g, win.selectedBorder.b, 0.40)
             height: 30
-            width: fxBadgeText.implicitWidth + 20
+            width: 190 // fits every name, so it stays under the pointer while clicking through them
 
             Text {
                 id: fxBadgeText
                 anchors.centerIn: parent
-                text: win.transitionStyle === "quadtree" ? "FX: Quadtree" : "FX: Resolution"
+                text: "FX: " + (win.transitionStyles[win.transitionStyle]?.label ?? "")
                 color: win.foreground
                 font.pixelSize: 12
                 font.weight: Font.Bold
@@ -362,7 +365,7 @@ Window {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: win.toggleTransitionStyle()
+                onClicked: win.nextTransitionStyle()
             }
         }
     }
@@ -403,7 +406,7 @@ Window {
             }
 
             if (alt && event.key === Qt.Key_T) {
-                win.toggleTransitionStyle()
+                win.nextTransitionStyle()
                 event.accepted = true
                 return
             }

@@ -183,7 +183,8 @@ def _build_payload(mode: str) -> dict:
         "currentSet": current_set,
         "currentWallpaper": status.get("current_wallpaper", ""),
         "asciiMode": bool(status.get("ascii_mode", False)),
-        "transitionStyle": str(status.get("transition_style", "resolution")),
+        "transitionStyle": status.get("transition_style_id", 0),
+        "transitionStyles": [{"name": k, "label": v} for k, v in backend.TRANSITION_STYLES.items()],
         "palette": _read_kde_palette(),
         "sets": sets_payload,
         "wallpapersBySet": wallpapers_by_set,
@@ -209,7 +210,7 @@ def _handle_command(cmd: dict) -> None:
                 backend.apply_wallpaper(path, set_name=set_name, silent=True)
         elif action == "toggle_ascii":
             backend.toggle_ascii_mode()
-        elif action == "toggle_transition_style":
+        elif action == "set_transition_style":
             backend.set_transition_style(cmd.get("style"))
         elif action == "open_folder":
             set_name = str(cmd.get("set", ""))
