@@ -308,7 +308,8 @@ class WallswitchWindow(Adw.ApplicationWindow):
         self._media_filter = "all"  # "all", "image", "video"
         self._search_text = ""
         self._ascii_mode = False
-        self._transition_style = "focus"
+        self._transition_style = backend.TRANSITION_STYLE_NAMES[0]
+        self._saving_transition_style = False
         self._active_wallpaper_path = ""
         self._updating_ascii_btn = False
         self._refocus_grid_after_render = False
@@ -342,10 +343,13 @@ class WallswitchWindow(Adw.ApplicationWindow):
         self.ascii_btn.connect("toggled", self._on_ascii_toggled)
         header.append(self.ascii_btn)
 
-        self.fx_btn = Gtk.Button(label="FX: Focus")
+        # Wide enough for every name, so it stays under the pointer while
+        # clicking through them.
+        self.fx_label = Gtk.Label(width_chars=max(map(len, backend.TRANSITION_STYLES.values())) + 4)
+        self.fx_btn = Gtk.Button(child=self.fx_label)
         self.fx_btn.add_css_class("ws-btn")
-        self.fx_btn.set_tooltip_text("Switch ASCII transition animation style (Alt+T)")
-        self.fx_btn.connect("clicked", lambda *_: self._toggle_transition_style())
+        self.fx_btn.set_tooltip_text("Next ASCII transition animation style (Alt+T)")
+        self.fx_btn.connect("clicked", lambda *_: self._next_transition_style())
         header.append(self.fx_btn)
 
         rand_btn = Gtk.Button(label="Random")
@@ -513,7 +517,7 @@ class WallswitchWindow(Adw.ApplicationWindow):
             return True
 
         if alt and keyval in (Gdk.KEY_t, Gdk.KEY_T):
-            self._toggle_transition_style()
+            self._next_transition_style()
             return True
 
         if ctrl and keyval in (Gdk.KEY_r, Gdk.KEY_R):
@@ -559,7 +563,7 @@ class WallswitchWindow(Adw.ApplicationWindow):
         sets_map = backend.list_all_wallpapers()
         status = backend.get_status(_sets_map=sets_map)
         self._ascii_mode = bool(status.get("ascii_mode", False))
-        self._transition_style = str(status.get("transition_style", "focus"))
+        self._transition_style = status["transition_style"]
         self._active_wallpaper_path = status.get("current_wallpaper", "")
         cur_set = status.get("current_set", "")
         self._sync_ascii_button()
@@ -584,26 +588,34 @@ class WallswitchWindow(Adw.ApplicationWindow):
             self._updating_ascii_btn = False
 
     def _sync_fx_button(self) -> None:
-        self.fx_btn.set_label("FX: Quadtree" if self._transition_style == "quadtree" else "FX: Focus")
+        self.fx_label.set_label(f"FX: {backend.TRANSITION_STYLES[self._transition_style]}")
 
-    def _toggle_transition_style(self) -> None:
-        target = "quadtree" if self._transition_style == "focus" else "focus"
-        self._transition_style = target
+    def _next_transition_style(self) -> None:
+        names = backend.TRANSITION_STYLE_NAMES
+        self._transition_style = names[(names.index(self._transition_style) + 1) % len(names)]
         self._sync_fx_button()
+        if not self._saving_transition_style:
+            self._save_transition_style()
+
+    def _save_transition_style(self) -> None:
+        """Save one style at a time, so quick clicks can't be written out of order."""
+        self._saving_transition_style = True
+        target = self._transition_style
 
         def worker():
             try:
-                res = backend.set_transition_style(target)
-                GLib.idle_add(self._after_fx_toggle, res)
+                backend.set_transition_style(target)
             except Exception as exc:
                 backend.show_osd(f"Transition style switch failed: {exc}", icon="dialog-error")
+            GLib.idle_add(self._after_transition_style_saved, target)
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _after_fx_toggle(self, res: dict) -> bool:
-        self._transition_style = str(res.get("transition_style", self._transition_style))
-        self._sync_fx_button()
-        return False
+    def _after_transition_style_saved(self, saved: str) -> bool:
+        self._saving_transition_style = False
+        if self._transition_style != saved:
+            self._save_transition_style()
+        return GLib.SOURCE_REMOVE
 
     def _refresh_library(
         self,

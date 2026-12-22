@@ -149,14 +149,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_style = sub.add_parser(
         "transition-style",
         aliases=["fx", "style"],
-        help="Switch ASCII transition animation style (focus | quadtree | toggle)",
+        help="Set the ASCII transition animation style, or step to the next one",
     )
     p_style.add_argument(
         "style",
         nargs="?",
-        default="toggle",
-        choices=["focus", "quadtree", "toggle"],
-        help="Transition style to apply (default: toggle)",
+        default="next",
+        choices=[*backend.TRANSITION_STYLES, *backend.TRANSITION_STYLE_ALIASES, "next", "toggle"],
+        metavar="{" + ",".join([*backend.TRANSITION_STYLES, "next"]) + "}",
+        help="Transition style to apply (default: next)",
     )
     p_style.set_defaults(func=cmd_transition_style)
 
