@@ -183,7 +183,7 @@ def _build_payload(mode: str) -> dict:
         "currentSet": current_set,
         "currentWallpaper": status.get("current_wallpaper", ""),
         "asciiMode": bool(status.get("ascii_mode", False)),
-        "transitionStyle": str(status.get("transition_style", "focus")),
+        "transitionStyle": str(status.get("transition_style", "resolution")),
         "palette": _read_kde_palette(),
         "sets": sets_payload,
         "wallpapersBySet": wallpapers_by_set,

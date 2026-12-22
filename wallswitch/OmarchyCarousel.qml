@@ -24,7 +24,7 @@ Window {
     property string activeSet: ""
     property string activeWallpaper: ""
     property bool asciiMode: false
-    property string transitionStyle: "focus"
+    property string transitionStyle: "resolution"
     property var setsList: []
     property var wallpapersBySet: ({})
 
@@ -86,7 +86,7 @@ Window {
             activeSet = data.currentSet || ""
             activeWallpaper = data.currentWallpaper || ""
             asciiMode = !!data.asciiMode
-            transitionStyle = data.transitionStyle || "focus"
+            transitionStyle = data.transitionStyle || "resolution"
 
             enterMode(data.mode || "sets", activeSet)
         } catch (e) {
@@ -236,7 +236,7 @@ Window {
     }
 
     function toggleTransitionStyle() {
-        transitionStyle = (transitionStyle === "focus") ? "quadtree" : "focus"
+        transitionStyle = (transitionStyle === "quadtree") ? "resolution" : "quadtree"
         sendCmd({ action: "toggle_transition_style", style: transitionStyle })
     }
 
@@ -352,7 +352,7 @@ Window {
             Text {
                 id: fxBadgeText
                 anchors.centerIn: parent
-                text: win.transitionStyle === "quadtree" ? "FX: Quadtree" : "FX: Focus"
+                text: win.transitionStyle === "quadtree" ? "FX: Quadtree" : "FX: Resolution"
                 color: win.foreground
                 font.pixelSize: 12
                 font.weight: Font.Bold

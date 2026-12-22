@@ -308,7 +308,7 @@ class WallswitchWindow(Adw.ApplicationWindow):
         self._media_filter = "all"  # "all", "image", "video"
         self._search_text = ""
         self._ascii_mode = False
-        self._transition_style = "focus"
+        self._transition_style = "resolution"
         self._active_wallpaper_path = ""
         self._updating_ascii_btn = False
         self._refocus_grid_after_render = False
@@ -342,7 +342,7 @@ class WallswitchWindow(Adw.ApplicationWindow):
         self.ascii_btn.connect("toggled", self._on_ascii_toggled)
         header.append(self.ascii_btn)
 
-        self.fx_btn = Gtk.Button(label="FX: Focus")
+        self.fx_btn = Gtk.Button(label="FX: Resolution")
         self.fx_btn.add_css_class("ws-btn")
         self.fx_btn.set_tooltip_text("Switch ASCII transition animation style (Alt+T)")
         self.fx_btn.connect("clicked", lambda *_: self._toggle_transition_style())
@@ -559,7 +559,7 @@ class WallswitchWindow(Adw.ApplicationWindow):
         sets_map = backend.list_all_wallpapers()
         status = backend.get_status(_sets_map=sets_map)
         self._ascii_mode = bool(status.get("ascii_mode", False))
-        self._transition_style = str(status.get("transition_style", "focus"))
+        self._transition_style = str(status.get("transition_style", "resolution"))
         self._active_wallpaper_path = status.get("current_wallpaper", "")
         cur_set = status.get("current_set", "")
         self._sync_ascii_button()
@@ -584,10 +584,10 @@ class WallswitchWindow(Adw.ApplicationWindow):
             self._updating_ascii_btn = False
 
     def _sync_fx_button(self) -> None:
-        self.fx_btn.set_label("FX: Quadtree" if self._transition_style == "quadtree" else "FX: Focus")
+        self.fx_btn.set_label("FX: Quadtree" if self._transition_style == "quadtree" else "FX: Resolution")
 
     def _toggle_transition_style(self) -> None:
-        target = "quadtree" if self._transition_style == "focus" else "focus"
+        target = "resolution" if self._transition_style == "quadtree" else "quadtree"
         self._transition_style = target
         self._sync_fx_button()
 

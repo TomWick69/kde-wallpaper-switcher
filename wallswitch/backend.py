@@ -28,8 +28,11 @@ PLUGIN_IMAGE = "org.kde.image"
 PLUGIN_VIDEO = "luisbocanegra.smart.video.wallpaper.reborn"
 PLUGIN_ASCII = "com.ritvik.asciiwallpaper"
 
-TRANSITION_STYLES = {0: "focus", 1: "quadtree"}
-TRANSITION_STYLE_LABELS = {0: "Focus Zoom", 1: "Quadtree Shatter"}
+TRANSITION_STYLES = {0: "resolution", 1: "quadtree"}
+TRANSITION_STYLE_LABELS = {0: "Resolution Build-up", 1: "Quadtree Shatter"}
+# Plasma scripts read only saved values, so this must match the default in the
+# ASCII plugin's main.xml. The swap to the normal plugin is timed from it.
+DEFAULT_TRANSITION_DURATION = 2.4
 
 CONFIG_DIR = Path.home() / ".config" / "wallswitch"
 CONFIG_FILE = CONFIG_DIR / "config.json"
@@ -62,7 +65,7 @@ class LivePlasmaState:
     plugin: str
     media_path: Optional[Path]
     transition_enabled: bool = True
-    transition_duration: float = 1.8
+    transition_duration: float = DEFAULT_TRANSITION_DURATION
     transition_style: int = 0
 
     @property
@@ -264,7 +267,7 @@ if (ds.length > 0) {
     }
     d.currentConfigGroup = ["Wallpaper", "com.ritvik.asciiwallpaper", "General"];
     const trOn = String(d.readConfig("Transition", "true"));
-    const trDur = String(d.readConfig("TransitionDuration", "1.8"));
+    const trDur = String(d.readConfig("TransitionDuration", "2.4"));
     const trStyle = String(d.readConfig("TransitionStyle", "0"));
     print(JSON.stringify({ plugin: plugin, raw: val, trOn: trOn, trDur: trDur, trStyle: trStyle }));
 }
@@ -298,9 +301,9 @@ if (ds.length > 0) {
         tr_raw = str(info.get("trOn", "true")).strip().lower()
         transition_enabled = tr_raw not in ("false", "0", "no", "off")
         try:
-            transition_duration = max(0.3, min(5.0, float(info.get("trDur", "1.8"))))
+            transition_duration = max(0.3, min(5.0, float(info.get("trDur", DEFAULT_TRANSITION_DURATION))))
         except (TypeError, ValueError):
-            transition_duration = 1.8
+            transition_duration = DEFAULT_TRANSITION_DURATION
         try:
             transition_style = int(info.get("trStyle", "0"))
         except (TypeError, ValueError):
@@ -821,7 +824,7 @@ def toggle_ascii_mode() -> dict:
 
 
 def set_transition_style(style: Optional[str] = None, *, silent: bool = False) -> dict:
-    """Set or toggle the ASCII wallpaper transition style ('focus' or 'quadtree')."""
+    """Set or toggle the ASCII wallpaper transition style ('resolution' or 'quadtree')."""
     if style is None or str(style).strip().lower() in ("", "toggle", "next"):
         # Perform read + toggle + write in a single Plasma script call.
         js = f"""
@@ -852,11 +855,12 @@ print(String(targetId));
     else:
         key = str(style).strip().lower()
         mapping = {
-            "0": 0, "focus": 0, "video": 0, "zoom": 0, "uniform": 0,
+            "0": 0, "resolution": 0, "buildup": 0, "video": 0,
+            "focus": 0, "zoom": 0, "uniform": 0,  # names of the style it replaced
             "1": 1, "quadtree": 1, "shatter": 1, "mixed": 1,
         }
         if key not in mapping:
-            raise ValueError(f"Unknown transition style: {style!r} (expected 'focus', 'quadtree', or 'toggle')")
+            raise ValueError(f"Unknown transition style: {style!r} (expected 'resolution', 'quadtree', or 'toggle')")
         target_id = mapping[key]
         js = f"""
 const allDesktops = desktops();
@@ -912,7 +916,7 @@ def get_status(
         "current_wallpaper": str(cur_path) if cur_path else "",
         "media_type": get_media_type(cur_path) if cur_path else "",
         "ascii_mode": ascii_mode,
-        "transition_style": TRANSITION_STYLES.get(style_id, "focus"),
+        "transition_style": TRANSITION_STYLES.get(style_id, "resolution"),
         "transition_style_id": style_id,
         "plasma_plugin": live.plugin if live else "",
         "sets": {k: len(v) for k, v in sets_map.items()},
